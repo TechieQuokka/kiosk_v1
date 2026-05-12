@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>관리자</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&family=DM+Serif+Display&family=Noto+Sans+KR:wght@300;400&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f4ef;
+      --ink: #1a1814;
+      --ink-soft: #6b6760;
+      --ink-faint: #c5c2bc;
+      --accent: #b5a48a;
+      --card-bg: #ffffff;
+      --danger: #c0392b;
+      --danger-bg: #fdf0ef;
+      --ok: #1a7a4a;
+      --ok-bg: #edf8f2;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-weight: 300;
+      min-height: 100dvh;
+    }
+
+    /* ── 로그인 ── */
+    #loginScreen {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .login-box {
+      background: var(--card-bg);
+      border: 1px solid var(--ink-faint);
+      border-radius: 12px;
+      padding: 40px 32px;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .login-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .login-sub {
+      font-size: 18px;
+      color: var(--ink-soft);
+      letter-spacing: 0.08em;
+      margin-bottom: 32px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 17px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 6px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--ink-faint);
+      border-radius: 6px;
+      background: var(--bg);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 18px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .field input:focus { border-color: var(--accent); }
+
+    .btn-login {
+      width: 100%;
+      padding: 14px;
+      background: var(--ink);
+      color: var(--bg);
+      border: none;
+      border-radius: 6px;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.15s;
+    }
+
+    .btn-login:active { opacity: 0.7; }
+
+    .login-error {
+      color: var(--danger);
+      font-size: 18px;
+      margin-top: 10px;
+      text-align: center;
+      min-height: 16px;
+    }
+
+    /* ── 앱 레이아웃 ── */
+    #appScreen { display: none; }
+
+    header {
+      padding: 20px 24px 0;
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 1px solid var(--ink-faint);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .app-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 20px;
+    }
+
+    .btn-logout {
+      background: transparent;
+      border: 1px solid var(--ink-faint);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 18px;
+      color: var(--ink-soft);
+      cursor: pointer;
+      letter-spacing: 0.06em;
+    }
+
+    /* ── 탭 ── */
+    .tabs {
+      display: flex;
+      gap: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      padding: 10px 16px;
+      font-size: 18px;
+      letter-spacing: 0.1em;
+      color: var(--ink-soft);
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tab.active {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+    }
+
+    /* ── 패널 ── */
+    .panel { display: none; padding: 24px 20px; }
+    .panel.active { display: block; }
+
+    /* ── 매출 카드 ── */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--ink-faint);
+      border-radius: 10px;
+      padding: 16px 14px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .stat-value.small { font-size: 18px; }
+
+    /* ── 섹션 제목 ── */
+    .section-title {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 12px;
+      margin-top: 28px;
+    }
+
+    .section-title:first-child { margin-top: 0; }
+
+    /* ── 테이블형 리스트 ── */
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--ink-faint);
+      font-size: 18px;
+      gap: 12px;
+    }
+
+    .list-row:last-child { border-bottom: none; }
+
+    .list-row-name { flex: 1; }
+    .list-row-sub { font-size: 17px; color: var(--ink-soft); margin-top: 2px; }
+    .list-row-right { text-align: right; flex-shrink: 0; }
+    .list-row-value { font-family: 'Noto Serif KR', serif; font-weight: 600; }
+
+    /* ── 기간 필터 ── */
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      border: 1px solid var(--ink-faint);
+      border-radius: 20px;
+      background: transparent;
+      font-size: 18px;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .filter-btn.active {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    /* ── 버튼 공통 ── */
+    .btn {
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 17px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      border: none;
+    }
+
+    .btn:active { opacity: 0.6; }
+    .btn-primary { background: var(--ink); color: var(--bg); }
+    .btn-ghost { background: transparent; border: 1px solid var(--ink-faint); color: var(--ink); }
+    .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+    .btn-sm { padding: 6px 12px; font-size: 18px; }
+
+    /* ── 메뉴 관리 ── */
+    .menu-admin-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--ink-faint);
+    }
+
+    .menu-admin-row:last-child { border-bottom: none; }
+
+    .menu-admin-info { flex: 1; }
+    .menu-admin-name { font-family: 'Noto Serif KR', serif; font-size: 17px; font-weight: 600; }
+    .menu-admin-price { font-size: 18px; color: var(--ink-soft); margin-top: 2px; }
+
+    .sold-out-badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: var(--danger-bg);
+      color: var(--danger);
+      letter-spacing: 0.06em;
+    }
+
+    .menu-admin-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    /* ── 폼 (메뉴 추가) ── */
+    .form-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: flex-end;
+    }
+
+    .form-field { flex: 1; }
+    .form-field label { display: block; font-size: 17px; color: var(--ink-soft); margin-bottom: 4px; letter-spacing: 0.08em; }
+    .form-field input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--ink-faint);
+      border-radius: 6px;
+      background: var(--bg);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 18px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .form-field input:focus { border-color: var(--accent); }
+
+    /* ── 테이블 관리 ── */
+    .table-admin-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--ink-faint);
+    }
+
+    .table-admin-row:last-child { border-bottom: none; }
+    .table-admin-num { font-family: 'Noto Serif KR', serif; font-size: 18px; font-weight: 600; flex: 1; }
+
+    /* ── QR 모달 ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(26,24,20,0.5);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 32px 28px;
+      width: 100%;
+      max-width: 320px;
+      text-align: center;
+    }
+
+    .modal-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    .modal-sub { font-size: 18px; color: var(--ink-soft); margin-bottom: 24px; }
+
+    #qrCanvas { margin: 0 auto 20px; display: flex; justify-content: center; }
+
+    .modal-actions { display: flex; gap: 8px; justify-content: center; }
+
+    /* ── 인라인 편집 ── */
+    .edit-input {
+      padding: 6px 10px;
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      background: var(--bg);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 17px;
+      color: var(--ink);
+      outline: none;
+      width: 80px;
+    }
+
+    .edit-input.wide { width: 120px; }
+
+    /* ── 주문 내역 ── */
+    .order-history-row {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--ink-faint);
+    }
+
+    .order-history-row:last-child { border-bottom: none; }
+
+    .order-history-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .order-history-id { font-size: 18px; color: var(--ink-soft); }
+    .order-history-price { font-family: 'Noto Serif KR', serif; font-weight: 600; }
+
+    .order-history-meta { font-size: 17px; color: var(--ink-soft); }
+
+    .status-pill {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      letter-spacing: 0.06em;
+    }
+
+    .pill-unpaid    { background: #f0f0f0; color: var(--ink-soft); }
+    .pill-paid      { background: #edf8f2; color: var(--ok); }
+    .pill-preparing { background: #fdf8ec; color: #a07410; }
+    .pill-served    { background: #e8f4fd; color: #1a6a9a; }
+    .pill-done      { background: #f0f0f0; color: var(--ink-soft); }
+    .pill-cancelled { background: var(--danger-bg); color: var(--danger); }
+
+    .empty { padding: 40px 0; text-align: center; color: var(--ink-soft); font-size: 17px; }
+  </style>
+</head>
+<body>
+
+<!-- 로그인 -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-title">Restaurant</div>
+    <div class="login-sub">ADMIN</div>
+    <div class="field">
+      <label>아이디</label>
+      <input type="text" id="loginId" placeholder="admin" />
+    </div>
+    <div class="field">
+      <label>비밀번호</label>
+      <input type="password" id="loginPw" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()" />
+    </div>
+    <button class="btn-login" onclick="doLogin()">로그인</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<!-- 앱 -->
+<div id="appScreen">
+  <header>
+    <div class="header-top">
+      <div class="app-title">관리자</div>
+      <button class="btn-logout" onclick="doLogout()">로그아웃</button>
+    </div>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('dashboard')">대시보드</div>
+      <div class="tab" onclick="switchTab('sales')">매출 상세</div>
+      <div class="tab" onclick="switchTab('orders')">주문 내역</div>
+      <div class="tab" onclick="switchTab('menus')">메뉴 관리</div>
+      <div class="tab" onclick="switchTab('tables')">테이블 관리</div>
+    </div>
+  </header>
+
+  <!-- 대시보드 -->
+  <div class="panel active" id="panel-dashboard">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">오늘 매출</div>
+        <div class="stat-value" id="todayRevenue">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">이번달 매출</div>
+        <div class="stat-value" id="monthRevenue">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">오늘 주문</div>
+        <div class="stat-value small" id="todayOrders">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">이번달 주문</div>
+        <div class="stat-value small" id="monthOrders">—</div>
+      </div>
+    </div>
+
+    <div class="section-title">메뉴별 판매 순위 (전체)</div>
+    <div id="dashMenuRank"></div>
+  </div>
+
+  <!-- 매출 상세 -->
+  <div class="panel" id="panel-sales">
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="setSalesFilter('today', this)">오늘</button>
+      <button class="filter-btn" onclick="setSalesFilter('week', this)">이번 주</button>
+      <button class="filter-btn" onclick="setSalesFilter('month', this)">이번 달</button>
+    </div>
+
+    <div class="stat-grid" style="margin-bottom:0">
+      <div class="stat-card">
+        <div class="stat-label">매출</div>
+        <div class="stat-value small" id="salesRevenue">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">주문 수</div>
+        <div class="stat-value small" id="salesOrders">—</div>
+      </div>
+    </div>
+
+    <div class="section-title">테이블별 매출</div>
+    <div id="salesByTable"></div>
+
+    <div class="section-title">메뉴별 판매 순위</div>
+    <div id="salesByMenu"></div>
+  </div>
+
+  <!-- 주문 내역 -->
+  <div class="panel" id="panel-orders">
+    <div class="filter-bar" id="tableFilterBar"></div>
+    <div id="orderHistoryList"></div>
+  </div>
+
+  <!-- 메뉴 관리 -->
+  <div class="panel" id="panel-menus">
+    <div class="section-title">메뉴 추가</div>
+    <div class="form-row">
+      <div class="form-field" style="flex:2">
+        <label>메뉴 이름</label>
+        <input type="text" id="newMenuName" placeholder="예: 순대국" />
+      </div>
+      <div class="form-field">
+        <label>가격 (원)</label>
+        <input type="number" id="newMenuPrice" placeholder="9000" />
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-bottom:28px" onclick="addMenu()">추가</button>
+
+    <div class="section-title">메뉴 목록</div>
+    <div id="menuAdminList"></div>
+  </div>
+
+  <!-- 테이블 관리 -->
+  <div class="panel" id="panel-tables">
+    <div class="section-title">테이블 추가</div>
+    <div class="form-row">
+      <div class="form-field">
+        <label>테이블 번호</label>
+        <input type="number" id="newTableNum" placeholder="6" />
+      </div>
+      <button class="btn btn-primary" style="align-self:flex-end" onclick="addTable()">추가</button>
+    </div>
+
+    <div class="section-title" style="margin-top:28px">테이블 목록</div>
+    <div id="tableAdminList"></div>
+  </div>
+</div>
+
+<!-- QR 모달 -->
+<div class="modal-overlay" id="qrModal" onclick="if(event.target===this)closeQR()">
+  <div class="modal">
+    <div class="modal-title" id="qrTitle">QR 코드</div>
+    <div class="modal-sub" id="qrSub"></div>
+    <div id="qrCanvas"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost btn-sm" onclick="printQR()">인쇄</button>
+      <button class="btn btn-ghost btn-sm" onclick="closeQR()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = 'https://kiosk-backend-001.card-sample0001.workers.dev';
+  const won = n => '₩' + Number(n).toLocaleString('ko-KR');
+
+  let token = localStorage.getItem('admin_token') ?? '';
+  let currentTab = 'dashboard';
+  let salesFilter = 'today';
+  let allTables = [];
+  let orderTableFilter = 'all';
+
+  // ── 인증 ──
+  async function doLogin() {
+    const id = document.getElementById('loginId').value.trim();
+    const pw = document.getElementById('loginPw').value;
+    document.getElementById('loginError').textContent = '';
+
+    const res = await fetch(`${API}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, password: pw }),
+    });
+
+    if (!res.ok) {
+      document.getElementById('loginError').textContent = '아이디 또는 비밀번호가 틀렸습니다.';
+      return;
+    }
+
+    const data = await res.json();
+    token = data.token;
+    localStorage.setItem('admin_token', token);
+    showApp();
+  }
+
+  function doLogout() {
+    localStorage.removeItem('admin_token');
+    token = '';
+    document.getElementById('appScreen').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+  }
+
+  function authHeaders() {
+    return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+  }
+
+  async function checkAuth() {
+    if (!token) return false;
+    const res = await fetch(`${API}/api/auth/verify`, { headers: authHeaders() });
+    return res.ok;
+  }
+
+  async function showApp() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appScreen').style.display = 'block';
+    await loadAll();
+  }
+
+  // ── 탭 ──
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach((el, i) => {
+      el.classList.toggle('active', ['dashboard','sales','orders','menus','tables'][i] === tab);
+    });
+    document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+    document.getElementById(`panel-${tab}`).classList.add('active');
+  }
+
+  // ── 전체 로드 ──
+  async function loadAll() {
+    await Promise.all([
+      loadDashboard(),
+      loadTables(),
+      loadMenuAdmin(),
+    ]);
+    loadSales();
+    loadOrderHistory();
+  }
+
+  // ── 대시보드 ──
+  async function loadDashboard() {
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+
+    const [todayRes, monthRes, menuRes] = await Promise.all([
+      fetch(`${API}/api/sales/summary?from=${todayStart}`, { headers: authHeaders() }),
+      fetch(`${API}/api/sales/summary?from=${monthStart}`, { headers: authHeaders() }),
+      fetch(`${API}/api/sales/by-menu`, { headers: authHeaders() }),
+    ]);
+
+    const today = await todayRes.json();
+    const month = await monthRes.json();
+    const menus = await menuRes.json();
+
+    document.getElementById('todayRevenue').textContent = won(today.total_revenue ?? 0);
+    document.getElementById('monthRevenue').textContent = won(month.total_revenue ?? 0);
+    document.getElementById('todayOrders').textContent = (today.order_count ?? 0) + '건';
+    document.getElementById('monthOrders').textContent = (month.order_count ?? 0) + '건';
+
+    document.getElementById('dashMenuRank').innerHTML = menus.length
+      ? menus.map((m, i) => `
+          <div class="list-row">
+            <div class="list-row-name">
+              <div>${i + 1}위 &nbsp;${m.menu_name}</div>
+              <div class="list-row-sub">${m.total_quantity}그릇</div>
+            </div>
+            <div class="list-row-right">
+              <div class="list-row-value">${won(m.total_revenue)}</div>
+            </div>
+          </div>`).join('')
+      : '<div class="empty">판매 데이터가 없습니다</div>';
+  }
+
+  // ── 매출 상세 ──
+  function setSalesFilter(filter, el) {
+    salesFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    loadSales();
+  }
+
+  async function loadSales() {
+    const now = new Date();
+    let fromDate;
+    if (salesFilter === 'today') {
+      fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    } else if (salesFilter === 'week') {
+      const day = now.getDay();
+      fromDate = new Date(now);
+      fromDate.setDate(now.getDate() - day);
+      fromDate.setHours(0, 0, 0, 0);
+    } else {
+      fromDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    }
+
+    const from = fromDate.toISOString();
+
+    const [summaryRes, tableRes, menuRes] = await Promise.all([
+      fetch(`${API}/api/sales/summary?from=${from}`, { headers: authHeaders() }),
+      fetch(`${API}/api/sales/by-table?from=${from}`, { headers: authHeaders() }),
+      fetch(`${API}/api/sales/by-menu?from=${from}`, { headers: authHeaders() }),
+    ]);
+
+    const summary = await summaryRes.json();
+    const tables = await tableRes.json();
+    const menus = await menuRes.json();
+
+    document.getElementById('salesRevenue').textContent = won(summary.total_revenue ?? 0);
+    document.getElementById('salesOrders').textContent = (summary.order_count ?? 0) + '건';
+
+    document.getElementById('salesByTable').innerHTML = tables.length
+      ? tables.map(t => `
+          <div class="list-row">
+            <div class="list-row-name">
+              <div>테이블 ${t.table_number}</div>
+              <div class="list-row-sub">${t.order_count}건</div>
+            </div>
+            <div class="list-row-right list-row-value">${won(t.total_revenue)}</div>
+          </div>`).join('')
+      : '<div class="empty">데이터 없음</div>';
+
+    document.getElementById('salesByMenu').innerHTML = menus.length
+      ? menus.map((m, i) => `
+          <div class="list-row">
+            <div class="list-row-name">
+              <div>${i + 1}위 &nbsp;${m.menu_name}</div>
+              <div class="list-row-sub">${m.total_quantity}그릇</div>
+            </div>
+            <div class="list-row-right list-row-value">${won(m.total_revenue)}</div>
+          </div>`).join('')
+      : '<div class="empty">데이터 없음</div>';
+  }
+
+  // ── 주문 내역 ──
+  async function loadOrderHistory() {
+    // 테이블 필터 버튼
+    const filterBar = document.getElementById('tableFilterBar');
+    filterBar.innerHTML = `<button class="filter-btn active" onclick="setOrderTableFilter('all', this)">전체</button>` +
+      allTables.map(t => `<button class="filter-btn" onclick="setOrderTableFilter(${t.id}, this)">테이블 ${t.table_number}</button>`).join('');
+
+    await renderOrderHistory();
+  }
+
+  function setOrderTableFilter(tableId, el) {
+    orderTableFilter = tableId;
+    document.querySelectorAll('#tableFilterBar .filter-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    renderOrderHistory();
+  }
+
+  async function renderOrderHistory() {
+    const url = orderTableFilter === 'all'
+      ? `${API}/api/orders/table/0` // 전체는 별도 처리 필요 — 임시로 각 테이블 합산
+      : `${API}/api/orders/table/${orderTableFilter}`;
+
+    let orders = [];
+    if (orderTableFilter === 'all') {
+      const results = await Promise.all(
+        allTables.map(t =>
+          fetch(`${API}/api/orders/table/${t.id}`, { headers: authHeaders() }).then(r => r.json())
+        )
+      );
+      orders = results.flat().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    } else {
+      const res = await fetch(url, { headers: authHeaders() });
+      orders = await res.json();
+      orders.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    }
+
+    const statusLabel = { unpaid: '미결제', paid: '결제완료', preparing: '준비중', served: '서빙완료', done: '완료', cancelled: '취소' };
+
+    document.getElementById('orderHistoryList').innerHTML = orders.length
+      ? orders.map(o => {
+          const t = allTables.find(t => t.id === o.table_id);
+          const dt = new Date(o.created_at);
+          const timeStr = `${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+          return `
+            <div class="order-history-row">
+              <div class="order-history-top">
+                <div class="order-history-id">
+                  #${o.id} &nbsp;·&nbsp; 테이블 ${t?.table_number ?? o.table_id}
+                  &nbsp;<span class="status-pill pill-${o.status}">${statusLabel[o.status] ?? o.status}</span>
+                </div>
+                <div class="order-history-price">${won(o.total_price)}</div>
+              </div>
+              <div class="order-history-meta">${timeStr} &nbsp;·&nbsp; ${(o.items ?? []).map(i => `${i.menu_name} ×${i.quantity}`).join(', ')}</div>
+            </div>`;
+        }).join('')
+      : '<div class="empty">주문 내역이 없습니다</div>';
+  }
+
+  // ── 메뉴 관리 ──
+  async function loadMenuAdmin() {
+    const res = await fetch(`${API}/api/menus`);
+    const menus = await res.json();
+    renderMenuAdmin(menus);
+  }
+
+  function renderMenuAdmin(menus) {
+    document.getElementById('menuAdminList').innerHTML = menus.length
+      ? menus.map(m => `
+          <div class="menu-admin-row" id="menuRow-${m.id}">
+            <div class="menu-admin-info">
+              <div class="menu-admin-name">
+                ${m.name}
+                ${!m.is_available ? '<span class="sold-out-badge">품절</span>' : ''}
+              </div>
+              <div class="menu-admin-price">${won(m.price)}</div>
+            </div>
+            <div class="menu-admin-actions">
+              <button class="btn btn-ghost btn-sm" onclick="toggleSoldOut(${m.id}, ${m.is_available})">
+                ${m.is_available ? '품절' : '판매중'}
+              </button>
+              <button class="btn btn-ghost btn-sm" onclick="startEditMenu(${m.id}, '${m.name}', ${m.price})">수정</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteMenu(${m.id})">삭제</button>
+            </div>
+          </div>`).join('')
+      : '<div class="empty">메뉴가 없습니다</div>';
+  }
+
+  async function addMenu() {
+    const name = document.getElementById('newMenuName').value.trim();
+    const price = parseInt(document.getElementById('newMenuPrice').value);
+    if (!name || !price) return alert('이름과 가격을 입력해주세요.');
+
+    await fetch(`${API}/api/menus`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ name, price }),
+    });
+
+    document.getElementById('newMenuName').value = '';
+    document.getElementById('newMenuPrice').value = '';
+    await loadMenuAdmin();
+  }
+
+  async function toggleSoldOut(id, isAvailable) {
+    await fetch(`${API}/api/menus/${id}`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ is_available: isAvailable ? 0 : 1 }),
+    });
+    await loadMenuAdmin();
+  }
+
+  async function deleteMenu(id) {
+    if (!confirm('메뉴를 삭제할까요?')) return;
+    await fetch(`${API}/api/menus/${id}`, { method: 'DELETE', headers: authHeaders() });
+    await loadMenuAdmin();
+  }
+
+  function startEditMenu(id, name, price) {
+    const row = document.getElementById(`menuRow-${id}`);
+    row.querySelector('.menu-admin-info').innerHTML = `
+      <input class="edit-input wide" id="editName-${id}" value="${name}" />
+      <input class="edit-input" id="editPrice-${id}" type="number" value="${price}" style="margin-left:6px" />
+    `;
+    row.querySelector('.menu-admin-actions').innerHTML = `
+      <button class="btn btn-primary btn-sm" onclick="saveEditMenu(${id})">저장</button>
+      <button class="btn btn-ghost btn-sm" onclick="loadMenuAdmin()">취소</button>
+    `;
+  }
+
+  async function saveEditMenu(id) {
+    const name = document.getElementById(`editName-${id}`).value.trim();
+    const price = parseInt(document.getElementById(`editPrice-${id}`).value);
+    if (!name || !price) return alert('이름과 가격을 입력해주세요.');
+
+    await fetch(`${API}/api/menus/${id}`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ name, price }),
+    });
+    await loadMenuAdmin();
+  }
+
+  // ── 테이블 관리 ──
+  async function loadTables() {
+    const res = await fetch(`${API}/api/tables`);
+    allTables = await res.json();
+    renderTableAdmin();
+  }
+
+  function renderTableAdmin() {
+    document.getElementById('tableAdminList').innerHTML = allTables.length
+      ? allTables.map(t => `
+          <div class="table-admin-row">
+            <div class="table-admin-num">테이블 ${t.table_number}</div>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-ghost btn-sm" onclick="showQR(${t.id}, ${t.table_number}, '${t.qr_code_url}')">QR</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteTable(${t.id})">삭제</button>
+            </div>
+          </div>`).join('')
+      : '<div class="empty">테이블이 없습니다</div>';
+  }
+
+  async function addTable() {
+    const num = parseInt(document.getElementById('newTableNum').value);
+    if (!num) return alert('테이블 번호를 입력해주세요.');
+
+    const res = await fetch(`${API}/api/tables`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ table_number: num }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      return alert(err.error);
+    }
+
+    document.getElementById('newTableNum').value = '';
+    await loadTables();
+  }
+
+  async function deleteTable(id) {
+    if (!confirm('테이블을 삭제할까요?')) return;
+    await fetch(`${API}/api/tables/${id}`, { method: 'DELETE', headers: authHeaders() });
+    await loadTables();
+  }
+
+  // ── QR 코드 ──
+  let qrInstance = null;
+
+  function showQR(tableId, tableNumber, qrUrl) {
+    document.getElementById('qrTitle').textContent = `테이블 ${tableNumber}`;
+    document.getElementById('qrSub').textContent = qrUrl;
+
+    const canvas = document.getElementById('qrCanvas');
+    canvas.innerHTML = '';
+
+    qrInstance = new QRCode(canvas, {
+      text: qrUrl,
+      width: 200,
+      height: 200,
+      colorDark: '#1a1814',
+      colorLight: '#f7f4ef',
+    });
+
+    document.getElementById('qrModal').classList.add('open');
+  }
+
+  function closeQR() {
+    document.getElementById('qrModal').classList.remove('open');
+    document.getElementById('qrCanvas').innerHTML = '';
+    qrInstance = null;
+  }
+
+  function printQR() {
+    const title = document.getElementById('qrTitle').textContent;
+    const sub = document.getElementById('qrSub').textContent;
+    const canvas = document.getElementById('qrCanvas').querySelector('canvas');
+    if (!canvas) return;
+    const dataUrl = canvas.toDataURL();
+    const w = window.open('', '_blank');
+    w.document.write(`
+      <html><head><title>QR - ${title}</title>
+      <style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;gap:12px}
+      p{font-size:13px;color:#888}</style></head>
+      <body>
+        <h2>${title}</h2>
+        <img src="${dataUrl}" width="200" height="200" />
+        <p>${sub}</p>
+        <script>window.onload=()=>{window.print();window.close()}<\/script>
+      </body></html>
+    `);
+    w.document.close();
+  }
+
+  // ── 초기화 ──
+  async function init() {
+    const ok = await checkAuth();
+    if (ok) {
+      showApp();
+    } else {
+      localStorage.removeItem('admin_token');
+      token = '';
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

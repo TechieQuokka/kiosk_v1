@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>서빙 화면</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&family=DM+Serif+Display&family=Noto+Sans+KR:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f4ef;
+      --ink: #1a1814;
+      --ink-soft: #6b6760;
+      --ink-faint: #c5c2bc;
+      --accent: #b5a48a;
+      --card-bg: #ffffff;
+      --alert: #c0392b;
+      --alert-bg: #fdf0ef;
+      --ok: #1a7a4a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-weight: 300;
+      min-height: 100dvh;
+    }
+
+    header {
+      padding: 28px 24px 16px;
+      border-bottom: 1px solid var(--ink-faint);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-left {}
+
+    .screen-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: 20px;
+      letter-spacing: 0.04em;
+    }
+
+    .last-updated {
+      font-size: 17px;
+      color: var(--ink-soft);
+      letter-spacing: 0.08em;
+      margin-top: 2px;
+    }
+
+    .live-dot {
+      width: 8px; height: 8px;
+      background: var(--ok);
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ── 테이블 그리드 ── */
+    .tables-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+      padding: 20px 16px;
+    }
+
+    .table-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--ink-faint);
+      border-radius: 10px;
+      padding: 16px 14px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 90px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .table-card.has-alert {
+      border-color: var(--alert);
+      background: var(--alert-bg);
+    }
+
+    .table-card:active { opacity: 0.7; }
+
+    .table-num {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .table-card.has-alert .table-num { color: var(--alert); }
+
+    .table-status {
+      font-size: 17px;
+      color: var(--ink-soft);
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+
+    .table-card.has-alert .table-status {
+      color: var(--alert);
+      font-weight: 400;
+    }
+
+    .table-badge {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      letter-spacing: 0.08em;
+      margin-top: 8px;
+      align-self: flex-start;
+    }
+
+    .badge-alert {
+      background: var(--alert);
+      color: #fff;
+    }
+
+    .badge-ok {
+      background: var(--ink-faint);
+      color: var(--ink-soft);
+    }
+
+    /* ── 상세 패널 (슬라이드인) ── */
+    .panel-overlay {
+      position: fixed; inset: 0;
+      background: rgba(26,24,20,0.45);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+    }
+
+    .panel-overlay.open { display: flex; }
+
+    .panel {
+      background: var(--bg);
+      width: 100%;
+      max-height: 90dvh;
+      border-radius: 16px 16px 0 0;
+      overflow-y: auto;
+      padding: 0 0 48px;
+      animation: slideUp 0.22s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .panel-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--ink-faint);
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-handle {
+      width: 36px; height: 3px;
+      background: var(--ink-faint);
+      border-radius: 2px;
+      margin: 0 auto 16px;
+    }
+
+    .panel-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 20px;
+    }
+
+    .btn-close-panel {
+      background: transparent;
+      border: 1px solid var(--ink-faint);
+      border-radius: 50%;
+      width: 32px; height: 32px;
+      font-size: 18px;
+      color: var(--ink-soft);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── 그룹 섹션 ── */
+    .group-section {
+      padding: 20px 24px 0;
+      margin-bottom: 4px;
+    }
+
+    .group-label {
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 12px;
+    }
+
+    /* ── 주문 행 ── */
+    .order-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--ink-faint);
+    }
+
+    .order-row:last-child { border-bottom: none; }
+
+    .order-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .order-info { flex: 1; }
+
+    .order-menu {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .order-qty {
+      font-size: 18px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .order-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-status {
+      padding: 10px 14px;
+      border: 1.5px solid var(--ink-faint);
+      border-radius: 8px;
+      background: transparent;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 17px;
+      font-weight: 400;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      white-space: nowrap;
+    }
+
+    .btn-status:active { opacity: 0.6; transform: scale(0.96); }
+
+    .btn-preparing {
+      border-color: #e6a817;
+      color: #a07410;
+      background: #fdf8ec;
+    }
+
+    .btn-served {
+      border-color: var(--ok);
+      color: var(--ok);
+      background: #edf8f2;
+    }
+
+    /* 상태별 뱃지 (이미 변경된 주문) */
+    .status-badge {
+      font-size: 17px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.06em;
+      flex-shrink: 0;
+    }
+
+    .badge-preparing { background: #fdf8ec; color: #a07410; }
+    .badge-served    { background: #edf8f2; color: var(--ok); }
+    .badge-paid      { background: #f0f0f0; color: var(--ink-soft); }
+
+    /* 빈 상태 */
+    .empty-state {
+      padding: 60px 24px;
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: 18px;
+      line-height: 1.8;
+    }
+
+    .loading-state {
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: 17px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <div class="screen-name">서빙 현황</div>
+      <div class="last-updated" id="lastUpdated">
+        <span class="live-dot"></span>연결 중...
+      </div>
+    </div>
+  </header>
+
+  <div class="tables-grid" id="tablesGrid">
+    <div class="loading-state">테이블 불러오는 중...</div>
+  </div>
+
+  <!-- 테이블 상세 패널 -->
+  <div class="panel-overlay" id="panelOverlay" onclick="handlePanelOverlayClick(event)">
+    <div class="panel" id="panel">
+      <div style="padding: 12px 24px 0;">
+        <div class="panel-handle"></div>
+      </div>
+      <div class="panel-header">
+        <div class="panel-title" id="panelTitle">테이블</div>
+        <button class="btn-close-panel" onclick="closePanel()">✕</button>
+      </div>
+      <div id="panelContent"></div>
+    </div>
+  </div>
+
+<script>
+  const API = 'https://kiosk-backend-001.card-sample0001.workers.dev';
+  const won = n => '₩' + n.toLocaleString('ko-KR');
+
+  // 알림음 (Web Audio API)
+  let audioCtx = null;
+  function initAudio() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  function playAlert() {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(660, audioCtx.currentTime + 0.1);
+    gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    osc.start(audioCtx.currentTime);
+    osc.stop(audioCtx.currentTime + 0.4);
+    if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+  }
+
+  // 클릭 시 오디오 컨텍스트 초기화 (브라우저 정책)
+  document.addEventListener('click', initAudio, { once: true });
+
+  let state = {
+    tables: [],         // { id, table_number }
+    tableOrders: {},    // tableId → orders[]
+    sinceTimestamp: new Date().toISOString(),
+    activePanelTableId: null,
+  };
+
+  // ── 테이블 목록 초기화 ──
+  // D1에서 테이블 가져오기 (menus API 패턴 참조, /api/tables가 없으므로 주문에서 추론)
+  // 실제로는 테이블 관리 API가 있어야 하지만 현재 구현상 주문 데이터 기준으로 동작
+  // → 우선 테이블 1~10 고정 (admin.html에서 동적 관리 예정)
+  async function initTables() {
+    const res = await fetch(`${API}/api/tables`); state.tables = await res.json();
+  }
+
+  // ── 전체 테이블 주문 새로고침 ──
+  async function refreshAllTables() {
+    const results = await Promise.all(
+      state.tables.map(async (t) => {
+        try {
+          const res = await fetch(`${API}/api/orders/table/${t.id}`);
+          const orders = await res.json();
+          return { tableId: t.id, orders };
+        } catch {
+          return { tableId: t.id, orders: [] };
+        }
+      })
+    );
+    results.forEach(({ tableId, orders }) => {
+      state.tableOrders[tableId] = orders;
+    });
+    renderTables();
+  }
+
+  // ── 새 주문 폴링 (SSE 대체) ──
+  async function pollNewOrders() {
+    try {
+      const res = await fetch(`${API}/api/sse/serving?since=${encodeURIComponent(state.sinceTimestamp)}`);
+      const data = await res.json();
+
+      if (data.orders && data.orders.length > 0) {
+        // 새 주문 → 해당 테이블 새로고침 + 알림
+        const affectedTables = [...new Set(data.orders.map(o => o.table_id))];
+        await Promise.all(affectedTables.map(tid => refreshTableOrders(tid)));
+        playAlert();
+        renderTables();
+        // 패널 열려있으면 갱신
+        if (state.activePanelTableId && affectedTables.includes(state.activePanelTableId)) {
+          renderPanel(state.activePanelTableId);
+        }
+      }
+
+      state.sinceTimestamp = data.timestamp;
+      updateLastUpdated();
+    } catch (e) {
+      console.error('폴링 오류:', e);
+    }
+  }
+
+  async function refreshTableOrders(tableId) {
+    try {
+      const res = await fetch(`${API}/api/orders/table/${tableId}`);
+      state.tableOrders[tableId] = await res.json();
+    } catch {
+      state.tableOrders[tableId] = [];
+    }
+  }
+
+  function updateLastUpdated() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    const s = String(now.getSeconds()).padStart(2, '0');
+    document.getElementById('lastUpdated').innerHTML =
+      `<span class="live-dot"></span>최근 갱신 ${h}:${m}:${s}`;
+  }
+
+  // ── 테이블 그리드 렌더 ──
+  function renderTables() {
+    const grid = document.getElementById('tablesGrid');
+    if (!state.tables.length) {
+      grid.innerHTML = '<div class="empty-state">등록된 테이블이 없습니다</div>';
+      return;
+    }
+
+    grid.innerHTML = state.tables.map(t => {
+      const orders = state.tableOrders[t.id] ?? [];
+      // 미서빙 = paid 또는 preparing 상태
+      const pendingOrders = orders.filter(o => o.status === 'paid' || o.status === 'preparing');
+      const hasAlert = pendingOrders.some(o => o.status === 'paid'); // 아직 준비 안 된 것
+      const totalPending = pendingOrders.length;
+
+      let statusText = '대기 중';
+      let badgeClass = 'badge-ok';
+      let badgeText = '조용';
+
+      if (hasAlert) {
+        statusText = `새 주문 ${pendingOrders.filter(o => o.status === 'paid').length}건`;
+        badgeClass = 'badge-alert';
+        badgeText = '주문 들어옴';
+      } else if (totalPending > 0) {
+        statusText = `준비 중 ${totalPending}건`;
+        badgeClass = 'badge-ok';
+        badgeText = '준비 중';
+      }
+
+      return `
+        <div class="table-card ${hasAlert ? 'has-alert' : ''}" onclick="openPanel(${t.id})">
+          <div>
+            <div class="table-num">${t.table_number}</div>
+            <div class="table-status">${statusText}</div>
+          </div>
+          <div class="table-badge ${badgeClass}">${badgeText}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ── 패널 열기 ──
+  function openPanel(tableId) {
+    state.activePanelTableId = tableId;
+    const table = state.tables.find(t => t.id === tableId);
+    document.getElementById('panelTitle').textContent = `테이블 ${table?.table_number ?? tableId}`;
+    renderPanel(tableId);
+    document.getElementById('panelOverlay').classList.add('open');
+  }
+
+  function closePanel() {
+    document.getElementById('panelOverlay').classList.remove('open');
+    state.activePanelTableId = null;
+  }
+
+  function handlePanelOverlayClick(e) {
+    if (e.target === document.getElementById('panelOverlay')) closePanel();
+  }
+
+  // ── 패널 내용 렌더 ──
+  function renderPanel(tableId) {
+    const orders = state.tableOrders[tableId] ?? [];
+
+    // done/cancelled 제외, 그룹별로 묶기
+    const activeOrders = orders.filter(o => o.status !== 'done' && o.status !== 'cancelled');
+
+    if (!activeOrders.length) {
+      document.getElementById('panelContent').innerHTML =
+        '<div class="empty-state">현재 활성 주문이 없습니다</div>';
+      return;
+    }
+
+    // group_id 기준으로 묶기 (null group_id는 개별 처리)
+    const groups = {};
+    activeOrders.forEach(order => {
+      const key = order.group_id ?? `solo_${order.id}`;
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(order);
+    });
+
+    const html = Object.entries(groups).map(([groupKey, groupOrders]) => {
+      // 그룹 입장 시각 (첫 주문 기준)
+      const firstOrder = groupOrders[0];
+      const createdAt = new Date(firstOrder.created_at);
+      const timeStr = `${String(createdAt.getHours()).padStart(2,'0')}:${String(createdAt.getMinutes()).padStart(2,'0')} 입장`;
+
+      const rowsHtml = groupOrders.map(order => {
+        return order.items.map(item => {
+          let actionHtml = '';
+          if (order.status === 'paid') {
+            actionHtml = `
+              <div class="order-actions">
+                <button class="btn-status btn-preparing" onclick="changeStatus(${order.id}, 'preparing', ${tableId})">준비중</button>
+                <button class="btn-status btn-served"    onclick="changeStatus(${order.id}, 'served', ${tableId})">서빙완료</button>
+              </div>
+            `;
+          } else if (order.status === 'preparing') {
+            actionHtml = `
+              <div class="order-actions">
+                <button class="btn-status btn-served" onclick="changeStatus(${order.id}, 'served', ${tableId})">서빙완료</button>
+              </div>
+            `;
+          } else if (order.status === 'served') {
+            actionHtml = `<span class="status-badge badge-served">서빙완료</span>`;
+          } else if (order.status === 'unpaid') {
+            actionHtml = `<span class="status-badge badge-paid">미결제</span>`;
+          }
+
+          return `
+            <div class="order-row">
+              <div class="order-dot" style="background:${order.color_hsl ?? '#aaa'}"></div>
+              <div class="order-info">
+                <div class="order-menu">${item.menu_name}</div>
+                <div class="order-qty">× ${item.quantity}  /  ${won(item.unit_price * item.quantity)}</div>
+              </div>
+              ${actionHtml}
+            </div>
+          `;
+        }).join('');
+      }).join('');
+
+      return `
+        <div class="group-section">
+          <div class="group-label">${timeStr}</div>
+          ${rowsHtml}
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('panelContent').innerHTML = html;
+  }
+
+  // ── 주문 상태 변경 ──
+  async function changeStatus(orderId, newStatus, tableId) {
+    try {
+      await fetch(`${API}/api/orders/${orderId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      await refreshTableOrders(tableId);
+      renderTables();
+      renderPanel(tableId);
+    } catch (e) {
+      console.error('상태 변경 실패:', e);
+      alert('상태 변경에 실패했습니다. 다시 시도해주세요.');
+    }
+  }
+
+  // ── 초기화 ──
+  async function init() {
+    await initTables();
+    await refreshAllTables();
+    updateLastUpdated();
+
+    // 2초마다 새 주문 폴링
+    setInterval(pollNewOrders, 2000);
+    // 30초마다 전체 새로고침 (누락 방지)
+    setInterval(refreshAllTables, 30000);
+  }
+
+  init();
+</script>
+</body>
+</html>

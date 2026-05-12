@@ -1,0 +1,33 @@
+/**
+ * For more details on how to configure Wrangler, refer to:
+ * https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "kiosk-backend-001",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-05-12",
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true,
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"d1_databases": [
+		{
+			"binding": "kiosk_db_001",
+			"database_name": "kiosk-db-001",
+			"database_id": "26ccf610-410b-4911-9ff7-4dba76033061"
+		}
+	],
+	"kv_namespaces": [
+		{
+			"binding": "kiosk_kv_001",
+			"id": "01741431f45c4018b26dbeb0857a0084"
+		}
+	],
+	"triggers": {
+		"crons": ["0 3 * * *"]
+	}
+}
